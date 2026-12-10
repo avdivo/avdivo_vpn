@@ -16,6 +16,12 @@ TEMPLATE = "client.conf.template"
 WG_IFACE = "wg0"
 STATS_DB = "/var/lib/wg-stats/wg-stats.db"
 
+# Параметры площадки. Значения по умолчанию — нидерландский сервер.
+# Другая площадка задаёт свои в /etc/wireguard-config/.env.
+WG_SUBNET = os.environ.get("WG_SUBNET", "10.0.0")
+WG_ENDPOINT = os.environ.get("WG_ENDPOINT", "46.8.112.244:51820")
+WG_SERVER_PUBKEY = os.environ.get("WG_SERVER_PUBKEY", "MaYZL/DNVnvrMHnqu7fh8yFLFaZs+sbRvdNWOB5nznI=")
+
 # Часовой пояс пользователя (Минск, UTC+3, без перехода на летнее/зимнее).
 MINSK = timezone(timedelta(hours=3))
 
@@ -1008,10 +1014,14 @@ class Handler(BaseHTTPRequestHandler):
 
             last_num = max((int(d["number"]) for d in devices), default=1)
             new_num = last_num + 1
-            ip = f"10.0.0.{new_num}"
+            ip = f"{WG_SUBNET}.{new_num}"
 
             with open(TEMPLATE) as f:
-                conf = f.read().replace("__PRIVATE_KEY__", privkey).replace("__ADDRESS__", ip)
+                conf = (f.read()
+                        .replace("__PRIVATE_KEY__", privkey)
+                        .replace("__ADDRESS__", ip)
+                        .replace("__ENDPOINT__", WG_ENDPOINT)
+                        .replace("__SERVER_PUBKEY__", WG_SERVER_PUBKEY))
 
             cfg_path = f"{WG_DIR}/configs/wg{new_num:02d}.conf"
             with open(cfg_path, "w") as f:
