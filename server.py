@@ -21,6 +21,9 @@ STATS_DB = "/var/lib/wg-stats/wg-stats.db"
 WG_SUBNET = os.environ.get("WG_SUBNET", "10.0.0")
 WG_ENDPOINT = os.environ.get("WG_ENDPOINT", "46.8.112.244:51820")
 WG_SERVER_PUBKEY = os.environ.get("WG_SERVER_PUBKEY", "MaYZL/DNVnvrMHnqu7fh8yFLFaZs+sbRvdNWOB5nznI=")
+# Префикс имени скачиваемого файла. Нужен, когда на компьютере несколько
+# серверов: иначе wg02.conf с разных серверов сливаются в один профиль.
+WG_FILE_PREFIX = os.environ.get("WG_FILE_PREFIX", "")
 
 # Часовой пояс пользователя (Минск, UTC+3, без перехода на летнее/зимнее).
 MINSK = timezone(timedelta(hours=3))
@@ -680,7 +683,7 @@ class Handler(BaseHTTPRequestHandler):
     def _file_response(self, path):
         with open(path, "rb") as f:
             data = f.read()
-        fname = os.path.basename(path)
+        fname = WG_FILE_PREFIX + os.path.basename(path)
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Disposition", f"attachment; filename={fname}")
